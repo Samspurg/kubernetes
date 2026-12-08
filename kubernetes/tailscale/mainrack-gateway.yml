@@ -1,0 +1,13 @@
+---
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: mainrack-gateway
+spec:
+  replicas: 1
+  hostnamePrefix: mainrack-gateway
+  exitNode: true
+  subnetRouter:
+    advertiseRoutes:
+      - 10.0.0.0/24
+      - 192.168.50.0/24

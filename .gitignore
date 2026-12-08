@@ -1,0 +1,6 @@
+*.retry
+.env
+secrets/
+kubeconfig*
+*.pem
+*.key

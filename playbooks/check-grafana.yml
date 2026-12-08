@@ -1,0 +1,24 @@
+---
+- name: Check Grafana from AWX
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    grafana_health_url: http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local/api/health
+
+  tasks:
+    - name: Read Grafana's health endpoint
+      ansible.builtin.uri:
+        url: "{{ grafana_health_url }}"
+        status_code: 200
+        timeout: 10
+      register: grafana_health
+      check_mode: false
+
+    - name: Verify Grafana can reach its database
+      ansible.builtin.assert:
+        that:
+          - grafana_health.json.database == 'ok'
+        success_msg: "Grafana responded and its database is healthy."
+        fail_msg: "Grafana's health endpoint did not report a healthy database."
