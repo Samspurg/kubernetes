@@ -15,15 +15,13 @@ This repository has a first Ansible playbook for AWX and a Kubernetes manifest f
 
 ## First AWX job
 
-1. Use a private GitHub repository for these files. The gateway manifest includes the lab's two internal network ranges. Store any credentials in AWX or the appropriate secret store.
-2. For a private repository, add a read-only GitHub deploy key to the repository and put the private half in an AWX **Source Control** credential. Enter the GitHub SSH repository URL in a new Git project and select that credential. Sync the project and check that it succeeds.
-3. Create an inventory with one host named `localhost`. In its variables, set `ansible_connection: local`. In this job, `localhost` is the AWX execution environment inside K3s.
-4. Create a **Job Template** named `Grafana health check`. Select the project, inventory, and `playbooks/check-grafana.yml`. This check uses Grafana's in-cluster service and needs no Machine credential or Grafana password.
-5. Click **Launch**. The first task asks Grafana for health information. The second checks that Grafana reports a healthy database. Read each task's result and the job summary.
+1. Open **Projects → MainRack Kubernetes**. It reads `main` from GitHub using a dedicated read-only Source Control credential. On `k8m1`, `mainrack-awx-sync.timer` checks GitHub about every 30 seconds and requests a Project sync when AWX is behind. The Project also checks for an update when a job is launched.
+2. Open **Inventories → MainRack in-cluster**. It has one host, `localhost`, and uses `ansible_connection: local`. In this job, `localhost` is the AWX execution environment inside K3s.
+3. Go to **Templates → Grafana health check** and click **Launch**. The first task asks Grafana for health information. The second checks that Grafana reports a healthy database. Read each task's result and the job summary. The check uses Grafana's in-cluster service and needs no Machine credential or Grafana password.
 
 ## Tailscale gateway
 
-`kubernetes/tailscale/mainrack-gateway.yml` declares a `Connector` that can advertise both VLAN 1 ranges and act as an exit node. The Tailscale operator already runs in K3s. This repository's Grafana job does not apply the gateway manifest.
+`kubernetes/tailscale/mainrack-gateway.yml` declares `mainrack-gateway`, a `Connector` that advertises both VLAN 1 ranges and acts as an exit node. Fleet's `fleet-local/mainrack-tailscale` GitRepo checks `main` every 30 seconds and manages the `kubernetes/tailscale` directory. The Tailscale operator creates the tailnet device `mainrack-gateway-0` from that Connector. Route and exit-node approval happen in the Tailscale admin console.
 
 To validate the manifest from the Windows PowerShell session that has the `k8m1` SSH alias, open the repository directory and run:
 
@@ -32,6 +30,6 @@ Get-Content -Raw kubernetes/tailscale/mainrack-gateway.yml |
     ssh k8m1 'sudo -n kubectl apply --dry-run=server -f -'
 ```
 
-When you decide to launch the gateway, repeat the command without `--dry-run=server`. Look for `mainrack-gateway-0` in Tailscale Machines, approve its two subnet routes and exit-node role, then test them from a client. Keep the existing subnet router online until the new path has been tested. Route approvals and firewall rules are separate from the Kubernetes manifest.
+Keep the existing subnet router online until you've tested the new gateway from a client. Check Fleet with `sudo kubectl -n fleet-local get gitrepo mainrack-tailscale`. Check the AWX poller with `journalctl -u mainrack-awx-sync.service` on `k8m1`.
 
 [AWX projects](https://docs.ansible.com/projects/awx/en/24.6.1/userguide/projects.html) · [AWX job templates](https://docs.ansible.com/projects/awx/en/24.6.1/userguide/job_templates.html) · [Tailscale Connectors](https://tailscale.com/docs/kubernetes-operator/connector/deploy-subnet-router)
