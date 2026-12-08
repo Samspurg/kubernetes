@@ -1,0 +1,4 @@
+---
+- name: Check Proxmox for Updates
+- Hosts: hosts
+- 
