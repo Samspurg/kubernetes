@@ -1,6 +1,22 @@
 # MainRack automation
 
-This repository has a first Ansible playbook for AWX and a Kubernetes manifest for a Tailscale gateway. Start by launching the Grafana check manually in AWX and reading its job output.
+## Running a job from Git
+
+1. Edit `inventory/hosts.yml` for host names, groups and addresses. Keep SSH keys and passwords out of Git. A new machine must first trust the correct AWX public key for its login account.
+2. Write a playbook in `playbooks/`. Set `hosts` to a group from the file. Use a specific group for changes, especially package updates.
+3. Commit and push to `main`. In AWX, sync **Projects → MainRack Kubernetes** and check that the revision matches your commit.
+4. For inventory changes, sync **Inventories → MainRack Hosts (Git) → Sources → GitHub hosts file** and verify the Hosts tab. This source overwrites imported hosts and variables. Maintain them in Git.
+5. Launch the template. For a new playbook, create its job template once. Choose the project and inventory above, the file under `playbooks/`, and the appropriate Machine credential. Leave Limit blank unless narrowing the play's targets. Both the project and inventory source also refresh on launch.
+
+| Template | File in playbooks/ | Group | Machine credential |
+| --- | --- | --- | --- |
+| K3s Connectivity Test | ping.yml | k8s | AWX - K3s SSH (ubuntu) |
+| K3s Host Report | host_report.yml | k8s | AWX - K3s SSH (ubuntu) |
+| Proxmox Host Audit | proxmox-audit.yml | proxmox | AWX - Proxmox SSH (root) |
+
+The `k8s` group includes `k3s_masters` and `k3s_workers`. A template limit intersects with the play's hosts. Names are case-sensitive. Check the job recap for the expected hosts and zero unreachable or failed hosts. A successful project sync alone only confirms Git access.
+
+The Proxmox audit reads system information. The separate `check-proxmox-hosts.yml` refreshes APT indexes and simulates upgrades. The `update-proxmox-hosts.yml` playbook installs updates in parallel and may interrupt services. Review it and plan cluster maintenance before using it.
 
 ## What each piece does
 
