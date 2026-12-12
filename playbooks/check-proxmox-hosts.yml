@@ -1,0 +1,27 @@
+---
+- name: Check Proxmox for updates
+  hosts: proxmox
+  become: true
+  gather_facts: false
+  environment:
+    LC_ALL: C
+  tasks:
+    - name: Verify that this is a Proxmox VE host
+      ansible.builtin.command: /usr/bin/pveversion
+      changed_when: false
+      check_mode: false
+
+    - name: Refresh package lists and fail on repository errors
+      ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+      changed_when: false
+      check_mode: false
+
+    - name: Preview the full upgrade
+      ansible.builtin.command: apt-get --simulate dist-upgrade
+      register: preview
+      changed_when: false
+      check_mode: false
+
+    - name: Show package changes and totals per host
+      ansible.builtin.debug:
+        msg: "{{ preview.stdout_lines | select('match', '^(Inst |Remv |[0-9]+ upgraded,)') | list }}"

@@ -1,0 +1,50 @@
+---
+- name: Update all Proxmox hosts in parallel
+  strategy: linear
+  any_errors_fatal: true
+  hosts: proxmox
+  become: true
+  gather_facts: false
+  environment:
+    LC_ALL: C
+  tasks:
+    - name: Verify that this is a Proxmox VE host
+      ansible.builtin.command: /usr/bin/pveversion
+      changed_when: false
+      check_mode: false
+
+    - name: Refresh package lists and fail on repository errors
+      ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+      changed_when: false
+      check_mode: false
+
+    - name: Preview the full upgrade
+      ansible.builtin.command: apt-get --simulate dist-upgrade
+      register: preview
+      changed_when: false
+      check_mode: false
+
+    - name: Show package changes and totals per host
+      ansible.builtin.debug:
+        msg: "{{ preview.stdout_lines | select('match', '^(Inst |Remv |[0-9]+ upgraded,)') | list }}"
+
+    - name: Stop the group if any upgrade requires package removal
+      ansible.builtin.assert:
+        that: preview.stdout_lines | select('match', '^Remv ') | list | length == 0
+        fail_msg: Review proposed removals before updating this group.
+
+    - name: Apply the full upgrade without removing packages
+      ansible.builtin.apt:
+        upgrade: dist
+        force_apt_get: true
+        fail_on_autoremove: true
+        lock_timeout: 120
+
+    - name: Look for the reboot request flag
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_flag
+
+    - name: Report the reboot flag without restarting the host
+      ansible.builtin.debug:
+        msg: "Reboot request flag present: {{ reboot_flag.stat.exists }}"
