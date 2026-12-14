@@ -1,3 +1,6 @@
+uuh idk don't judge me for using ai I'm learning thx :D
+
+
 # MainRack automation
 
 ## Running a job from Git
