@@ -1,0 +1,22 @@
+---
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: mainrack-ha
+
+spec:
+  replicas: 2
+
+  hostnamePrefix: mainrack-ha
+
+  proxyClass: mainrack-gateway-ha
+
+  tags:
+    - tag:mainrack-gateway
+
+  exitNode: true
+
+  subnetRouter:
+    advertiseRoutes:
+      - 10.0.0.0/24
+      - 192.168.50.0/24
