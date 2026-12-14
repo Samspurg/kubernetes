@@ -1,0 +1,22 @@
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: mainrack-gateway-ha
+
+spec:
+  statefulSet:
+    pod:
+      labels:
+        mainrack-component: tailscale-gateway
+
+      nodeSelector:
+        mainrack-gateway: "true"
+
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  mainrack-component: tailscale-gateway
+              topologyKey: kubernetes.io/hostname
