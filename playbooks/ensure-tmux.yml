@@ -1,0 +1,38 @@
+---
+- name: Ensure tmux is available on MainRack Linux hosts
+  # Both groups are eligible. The AWX Limit selects which hosts run.
+  hosts: "proxmox:k8s"
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+
+  pre_tasks:
+    - name: Require an AWX Limit of one inventory alias or one approved group
+      ansible.builtin.assert:
+        that:
+          - (ansible_limit | default('')) in [inventory_hostname, 'proxmox', 'k8s']
+        fail_msg: "Set Limit to one inventory alias, proxmox or k8s."
+
+  tasks:
+    - name: Install tmux only if missing
+      # K3s uses ubuntu with sudo. The Proxmox credential already uses root.
+      become: "{{ 'k8s' in group_names }}"
+      ansible.builtin.apt:
+        name: tmux
+        state: present
+        update_cache: false
+        install_recommends: false
+        fail_on_autoremove: true
+        lock_timeout: 60
+
+    # Check mode can predict an install without creating the binary.
+    - name: Verify the executable after a real run
+      ansible.builtin.command: tmux -V
+      register: tmux_version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Show the version in AWX
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} reports {{ tmux_version.stdout }}"
+      when: not ansible_check_mode
