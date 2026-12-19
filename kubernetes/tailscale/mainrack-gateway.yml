@@ -6,7 +6,7 @@ metadata:
 spec:
   replicas: 1
   hostnamePrefix: mainrack-gateway
-  exitNode: true
+  exitNode: false
   subnetRouter:
     advertiseRoutes:
       - 10.0.0.0/24
